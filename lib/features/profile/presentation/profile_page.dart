@@ -22,11 +22,11 @@ class ProfilePage extends ConsumerWidget {
           onPressed: () => context.go(AppRoutes.home),
         ),
         FeatureActionButton(
-          label: 'Cerrar sesión mock',
+          label: 'Cerrar sesión',
           icon: Icons.logout_rounded,
           onPressed: () {
             ref.read(sessionControllerProvider.notifier).signOut();
-            context.go(AppRoutes.splash);
+            context.go(AppRoutes.login);
           },
         ),
       ],

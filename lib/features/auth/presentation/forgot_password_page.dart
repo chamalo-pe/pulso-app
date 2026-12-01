@@ -10,7 +10,7 @@ class ForgotPasswordPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return FeaturePlaceholderPage(
       title: 'Recuperar contraseña',
-      subtitle: 'Aquí se conectará el flujo para recuperar acceso por correo.',
+      subtitle: 'Acércate a la recepción de tu gimnasio con tu documento de identidad para restablecer tu contraseña.',
       icon: Icons.lock_reset_rounded,
       eyebrow: 'Acceso',
       actions: [

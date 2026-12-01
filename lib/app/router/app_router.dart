@@ -1,6 +1,8 @@
 import 'package:chamalo_app/app/router/app_routes.dart';
 import 'package:chamalo_app/features/auth/application/session_controller.dart';
+import 'package:chamalo_app/features/auth/domain/login_identity.dart';
 import 'package:chamalo_app/features/auth/presentation/forgot_password_page.dart';
+import 'package:chamalo_app/features/auth/presentation/login_context_page.dart';
 import 'package:chamalo_app/features/auth/presentation/login_page.dart';
 import 'package:chamalo_app/features/home/presentation/home_page.dart';
 import 'package:chamalo_app/features/membership/presentation/membership_page.dart';
@@ -9,26 +11,36 @@ import 'package:chamalo_app/features/profile/presentation/profile_page.dart';
 import 'package:chamalo_app/features/progress/presentation/progress_page.dart';
 import 'package:chamalo_app/features/routines/presentation/routine_detail_page.dart';
 import 'package:chamalo_app/features/routines/presentation/routines_page.dart';
-import 'package:chamalo_app/features/splash/presentation/splash_page.dart';
 import 'package:chamalo_app/features/trainer/presentation/trainer_request_page.dart';
 import 'package:chamalo_app/features/trainer/presentation/trainer_request_status_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
-  final session = ref.watch(sessionControllerProvider);
-
-  return GoRouter(
-    initialLocation: AppRoutes.splash,
+  final router = GoRouter(
+    initialLocation: AppRoutes.login,
     redirect: (context, state) {
       final path = state.uri.path;
-      final isAuthRoute = _authRoutes.contains(path);
+      final session = ref.read(sessionControllerProvider);
 
-      if (!session.isAuthenticated && !isAuthRoute) {
-        return AppRoutes.splash;
+      if (session.identity == null) {
+        return _publicRoutes.contains(path) ? null : AppRoutes.login;
       }
-
-      if (session.isAuthenticated && isAuthRoute) {
+      if (session.location == null) {
+        return path == AppRoutes.selectLocation
+            ? null
+            : AppRoutes.selectLocation;
+      }
+      if (session.role == null) {
+        return path == AppRoutes.selectRole ? null : AppRoutes.selectRole;
+      }
+      if (session.role == LoginRole.trainer) {
+        return path == AppRoutes.trainerHome ? null : AppRoutes.trainerHome;
+      }
+      if (_publicRoutes.contains(path) ||
+          path == AppRoutes.selectLocation ||
+          path == AppRoutes.selectRole ||
+          path == AppRoutes.trainerHome) {
         return AppRoutes.home;
       }
 
@@ -37,7 +49,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(
         path: AppRoutes.splash,
-        builder: (context, state) => const SplashPage(),
+        redirect: (context, state) => AppRoutes.login,
       ),
       GoRoute(
         path: AppRoutes.login,
@@ -48,7 +60,19 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const ForgotPasswordPage(),
       ),
       GoRoute(
+        path: AppRoutes.selectLocation,
+        builder: (context, state) => const LoginContextPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.selectRole,
+        builder: (context, state) => const LoginContextPage(selectRole: true),
+      ),
+      GoRoute(
         path: AppRoutes.home,
+        builder: (context, state) => const HomePage(),
+      ),
+      GoRoute(
+        path: AppRoutes.trainerHome,
         builder: (context, state) => const HomePage(),
       ),
       GoRoute(
@@ -89,9 +113,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
     ],
   );
+  ref.listen(sessionControllerProvider, (_, _) => router.refresh());
+  ref.onDispose(router.dispose);
+  return router;
 });
 
-const _authRoutes = {
+const _publicRoutes = {
   AppRoutes.splash,
   AppRoutes.login,
   AppRoutes.forgotPassword,

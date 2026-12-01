@@ -3,6 +3,7 @@ import 'package:chamalo_app/app/theme/app_colors.dart';
 import 'package:chamalo_app/app/theme/app_radius.dart';
 import 'package:chamalo_app/app/theme/app_spacing.dart';
 import 'package:chamalo_app/features/auth/application/session_controller.dart';
+import 'package:chamalo_app/features/auth/domain/login_identity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -14,16 +15,18 @@ class HomePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(sessionControllerProvider);
     final textTheme = Theme.of(context).textTheme;
+    final isTrainer = session.role == LoginRole.trainer;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Inicio'),
+        title: Text(isTrainer ? 'Inicio del entrenador' : 'Inicio'),
         actions: [
-          IconButton(
-            tooltip: 'Notificaciones',
-            onPressed: () => context.go(AppRoutes.notifications),
-            icon: const Icon(Icons.notifications_none_rounded),
-          ),
+          if (!isTrainer)
+            IconButton(
+              tooltip: 'Notificaciones',
+              onPressed: () => context.go(AppRoutes.notifications),
+              icon: const Icon(Icons.notifications_none_rounded),
+            ),
         ],
       ),
       body: SafeArea(
@@ -31,61 +34,65 @@ class HomePage extends ConsumerWidget {
           padding: const EdgeInsets.all(AppSpacing.screenPadding),
           children: [
             Text(
-              'Hola, ${session.memberName ?? 'socio'}',
+              'Hola, ${session.memberName ?? ''}',
               style: textTheme.headlineSmall,
             ),
+            if (session.location case final location?)
+              Text(location.displayName, style: textTheme.bodyMedium),
             const SizedBox(height: AppSpacing.sm),
-            Text(
-              'Tu espacio para entrenar, medir progreso y solicitar apoyo.',
-              style: textTheme.bodyMedium,
-            ),
-            const SizedBox(height: AppSpacing.xl),
-            _HomeHighlightCard(
-              title: 'Entrenamiento de hoy',
-              subtitle: 'Fuerza superior',
-              actionLabel: 'Ver rutinas',
-              icon: Icons.fitness_center_rounded,
-              onPressed: () => context.go(AppRoutes.routines),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            GridView.count(
-              crossAxisCount: 2,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: AppSpacing.md,
-              crossAxisSpacing: AppSpacing.md,
-              childAspectRatio: 1.08,
-              children: [
-                _HomeShortcut(
-                  label: 'Membresía',
-                  icon: Icons.badge_outlined,
-                  onPressed: () => context.go(AppRoutes.membership),
-                ),
-                _HomeShortcut(
-                  label: 'Progreso',
-                  icon: Icons.query_stats_rounded,
-                  onPressed: () => context.go(AppRoutes.progress),
-                ),
-                _HomeShortcut(
-                  label: 'Trainer',
-                  icon: Icons.support_agent_rounded,
-                  onPressed: () => context.go(AppRoutes.trainerRequest),
-                ),
-                _HomeShortcut(
-                  label: 'Perfil',
-                  icon: Icons.person_outline_rounded,
-                  onPressed: () => context.go(AppRoutes.profile),
-                ),
-              ],
-            ),
+            if (!isTrainer) ...[
+              Text(
+                'Tu espacio para entrenar, medir progreso y solicitar apoyo.',
+                style: textTheme.bodyMedium,
+              ),
+              const SizedBox(height: AppSpacing.xl),
+              _HomeHighlightCard(
+                title: 'Entrenamiento de hoy',
+                subtitle: 'Fuerza superior',
+                actionLabel: 'Ver rutinas',
+                icon: Icons.fitness_center_rounded,
+                onPressed: () => context.go(AppRoutes.routines),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              GridView.count(
+                crossAxisCount: 2,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                mainAxisSpacing: AppSpacing.md,
+                crossAxisSpacing: AppSpacing.md,
+                childAspectRatio: 1.08,
+                children: [
+                  _HomeShortcut(
+                    label: 'Membresía',
+                    icon: Icons.badge_outlined,
+                    onPressed: () => context.go(AppRoutes.membership),
+                  ),
+                  _HomeShortcut(
+                    label: 'Progreso',
+                    icon: Icons.query_stats_rounded,
+                    onPressed: () => context.go(AppRoutes.progress),
+                  ),
+                  _HomeShortcut(
+                    label: 'Trainer',
+                    icon: Icons.support_agent_rounded,
+                    onPressed: () => context.go(AppRoutes.trainerRequest),
+                  ),
+                  _HomeShortcut(
+                    label: 'Perfil',
+                    icon: Icons.person_outline_rounded,
+                    onPressed: () => context.go(AppRoutes.profile),
+                  ),
+                ],
+              ),
+            ],
             const SizedBox(height: AppSpacing.xl),
             OutlinedButton.icon(
               onPressed: () {
                 ref.read(sessionControllerProvider.notifier).signOut();
-                context.go(AppRoutes.splash);
+                context.go(AppRoutes.login);
               },
               icon: const Icon(Icons.logout_rounded),
-              label: const Text('Cerrar sesión mock'),
+              label: const Text('Cerrar sesión'),
             ),
           ],
         ),
